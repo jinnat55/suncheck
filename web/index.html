@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SunCheck: does the sun agree with your camera's clock?</title>
+<meta name="description" content="SunCheck audits camera-trap photo timestamps against the sun. It finds clocks that are hours off, says how sure it is, and refuses when the evidence is weak. Runs entirely in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='8' fill='%23ffc247'/%3E%3Cpath d='M16 2v5M16 25v5M2 16h5M25 16h5M6 6l3.5 3.5M22.5 22.5L26 26M26 6l-3.5 3.5M9.5 22.5L6 26' stroke='%23ffc247' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="8" fill="#ffc247"/><path d="M16 2v5M16 25v5M2 16h5M25 16h5M6 6l3.5 3.5M22.5 22.5L26 26M26 6l-3.5 3.5M9.5 22.5L6 26" stroke="#ffc247" stroke-width="2.4" stroke-linecap="round"/></svg><span>SunCheck</span></div>
+  <nav aria-label="Sections"><a href="#audit">Audit</a><a href="#finding">Dataset finding</a><a href="#own">Your photos</a><a href="#limits">Limits</a></nav>
+</header>
+
+<main id="main">
+<section class="hero"><div class="hero-copy">
+  <p class="eyebrow">Camera-trap data forensics</p>
+  <h1>Every photo knows if it was day or night.<br><span>Does your camera's clock agree?</span></h1>
+  <p class="lead">A wrong clock quietly bends wildlife research: animals look nocturnal when they are not, and a night photo is filed at noon. SunCheck compares what each photo <em>looks like</em> with where the sun <em>was</em>, finds the clock error, and says "can't tell" when the evidence is weak. It runs entirely in your browser; no photo ever leaves your computer.</p>
+  <div class="cta"><button class="btn primary" id="btn-demo">Audit the sample cameras</button><a class="btn ghost" href="#own">Use my own photos</a></div>
+  <p class="hint">Sample photos: real cameras from the public Caltech Camera Traps and Wellington Camera Traps datasets (LILA BC).</p>
+</div>
+  <div class="hv" aria-hidden="true">
+    <figure class="hc day"><img src="demo/cct120_061.jpg" alt=""><figcaption><b>Recorded 1:42 PM</b><span>photo looks like day &middot; sun +58&deg; &#10003;</span></figcaption></figure>
+    <figure class="hc night"><img src="demo/finding_6.jpg" alt=""><figcaption><b class="bad">Recorded 12:17 PM</b><span>photo looks like night, yet the sun is high (about +54&deg;) &#10007;</span></figcaption></figure>
+    <div class="hv-note">One of these timestamps is lying.</div>
+  </div>
+</section>
+
+<section id="audit" class="work" aria-live="polite">
+  <div class="progress" id="progress" hidden><div class="bar"><i id="bar"></i></div><span id="progress-text">Reading photos…</span></div>
+  <div class="grid" id="workspace" hidden>
+    <aside class="cams" aria-label="Cameras"><h2>Cameras</h2><div id="cam-list"></div></aside>
+    <div class="detail">
+      <div class="card verdict" id="verdict"></div>
+      <div class="card chart-card">
+        <div class="chart-head">
+          <div><h2>Turn the clock until the sun agrees</h2><p class="sub" id="chart-sub"></p></div>
+          <div class="legend"><span><i class="dot d"></i>looks like day</span><span><i class="dot n"></i>looks like night</span><span><i class="dot bad"></i>disagrees with the sun</span><span><i class="sw"></i>sun below horizon</span></div>
+        </div>
+        <canvas id="chart" role="img" aria-label="Chart of photo times against the sun"></canvas>
+        <div class="slider-row">
+          <label for="shift">Clock correction</label>
+          <input type="range" id="shift" min="-12" max="12" step="0.1666667" value="0">
+          <output id="shift-out">+0.0 h</output>
+          <button class="btn small" id="btn-auto" title="Jump to the estimated correction">Estimated</button>
+          <button class="btn small ghost" id="btn-break" title="Add a random error to the clock, then see if SunCheck finds it">Break the clock</button>
+        </div>
+        <label class="check"><input type="checkbox" id="by-month" checked> Apply the month-by-month corrections that were detected</label>
+      </div>
+      <div class="two">
+        <div class="card"><h2>Month by month</h2><div id="months" class="months"></div><p class="sub">A clock can be reset or flipped part-way through a deployment. Each month needs 25+ photos for a verdict.</p></div>
+        <div class="card globe-card"><h2>The sun at that moment</h2><div class="globe-wrap"><canvas id="globe" aria-label="Globe showing day and night at the selected photo's recorded time"></canvas><figure id="selected"></figure></div></div>
+      </div>
+      <div class="card"><h2>Photos the sun contradicts</h2><p class="sub">Recorded time says one thing, the picture and the sky say another. Click one to see the Earth at its recorded time.</p><div id="evidence" class="evidence"></div></div>
+      <div class="actions"><button class="btn" id="btn-csv">Download corrected timestamps (CSV)</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="finding" class="finding">
+  <div class="inner">
+    <p class="eyebrow">Found with SunCheck</p>
+    <h2>In a public benchmark, midnight became noon</h2>
+    <p class="lead">The Caltech Camera Traps metadata has 27,889 photos stamped in the 12 o'clock hour of the day, and only 273 in the 12 o'clock hour of the night. The camera's own printed banner shows why: <strong>12:22 AM</strong> was stored as <strong>12:22</strong>, which reads as noon. Reading the banners of 400 random "noon" photos with OCR, at least 74 were provably after midnight (a lower bound; many banners are unreadable), so thousands of dark infrared photos are filed at midday.</p>
+    <div class="cards" id="finding-cards"></div>
+    <p class="hint">Source: <a href="https://lila.science/datasets/caltech-camera-traps">LILA BC, Caltech Camera Traps</a> (CDLA-Permissive 1.0). Evidence images are cropped from the dataset's photos. SunCheck's demo cameras skip the 12 o'clock hour so this bug does not pollute them.</p>
+  </div>
+</section>
+
+<section id="own" class="own">
+  <div class="inner">
+    <h2>Audit your own cameras</h2>
+    <div class="form">
+      <fieldset><legend>1. Where were the cameras?</legend>
+        <label>Latitude<input id="lat" type="number" step="0.0001" placeholder="34.1"></label>
+        <label>Longitude<input id="lon" type="number" step="0.0001" placeholder="-118.1"></label>
+        <label>Time zone<input id="zone" list="zones" placeholder="America/Los_Angeles"></label><datalist id="zones"></datalist>
+        <label>Clock follows daylight saving?<select id="dst"><option value="auto">Auto-detect</option><option value="no">No (fixed standard time)</option><option value="yes">Yes</option></select></label>
+      </fieldset>
+      <fieldset><legend>2. Add photos (JPEG with EXIF time)</legend>
+        <label class="file">Pick a folder (one sub-folder per camera)<input type="file" id="files-dir" webkitdirectory multiple></label>
+        <label class="file">…or pick image files<input type="file" id="files" accept="image/jpeg" multiple></label>
+        <label class="file">Optional times CSV (<code>filename,YYYY-MM-DD HH:MM:SS</code>) for photos without EXIF<input type="file" id="csv" accept=".csv,text/csv"></label>
+      </fieldset>
+      <button class="btn primary" id="btn-own" disabled>Run the audit</button>
+      <p class="hint" id="own-msg">Photos are decoded in your browser and never uploaded.</p>
+    </div>
+  </div>
+</section>
+
+<section id="limits" class="limits">
+  <div class="inner">
+    <h2>What SunCheck cannot do</h2>
+    <ul>
+      <li><strong>It needs both day and night photos.</strong> A camera that only fires at noon cannot be tested. A shift of a few minutes is invisible; typical accuracy is 20 to 40 minutes.</li>
+      <li><strong>It needs the place.</strong> Wrong coordinates by a few degrees only move the answer by minutes, but a wrong time zone moves it by hours.</li>
+      <li><strong>It finds the hour, not the date.</strong> It assumes the calendar date is right. A date that is off by weeks barely changes the sun's schedule at mid-latitudes, and SunCheck does not claim to fix it.</li>
+      <li><strong>Colour night photos from flash cameras confuse it,</strong> and so can dense fog. When the photos fit no single clock, it says so instead of guessing.</li>
+      <li>Validated on two public datasets (Southern California, New Zealand). Other climates, near the equator, and polar summers are untested.</li>
+    </ul>
+    <p class="hint">Evaluation numbers and method: see the README. Code is MIT-licensed.</p>
+  </div>
+</section>
+</main>
+<footer><span>SunCheck · built for GenHacks 2026 · MIT license</span><span>Sample photos © their LILA BC contributors, CDLA-Permissive 1.0</span></footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

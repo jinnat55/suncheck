@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+data/*.npz
+data/*.joblib
+data/*.npy
+data/fetch.log
+docs/shot_*.png
+docs/phone_*.png
+*.mp4
+video/

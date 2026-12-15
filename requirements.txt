@@ -1,0 +1,8 @@
+numpy
+scikit-learn
+joblib
+pillow
+pytest
+# only for the scripts that rebuild data / screenshots:
+playwright
+pytesseract
