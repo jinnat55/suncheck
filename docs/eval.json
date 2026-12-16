@@ -148,5 +148,18 @@
    1.1666666666666667,
    0.8987391752360502
   ]
- ]
+ ],
+ "clean_run_app_buckets": {
+  "cct": {
+   "ok": 39,
+   "small": 9,
+   "unsure": 1
+  },
+  "wel": {
+   "ok": 71,
+   "small": 10,
+   "unsure": 8
+  },
+  "note": "138 clean test cameras (cct:7 excluded, known broken); per-dataset zone; small = 0.75-1.5 h; none above 1.5 h; scripts/dst_check.py"
+ }
 }

@@ -10,9 +10,6 @@ Built for GenHacks 2026 · Track: Healthcare & Environmental · [MIT license](LI
 
 ## Try it
 
-**Live demo:** https://jinnat55.github.io/suncheck/ (no install; runs in your browser)
-
-
 ```bash
 cd web && python3 -m http.server 8765
 # open http://localhost:8765/       (add ?demo to jump straight into the sample audit)
@@ -43,7 +40,7 @@ Cameras, not photos, are split into train (178) and test (177) so the model neve
 | 40 photos per camera, random injected offset (560 trials) | answered 94.1%, **wrong by more than 1.5 h: 0.2%**, median error 20 min, within 1 h: 92% |
 | 100 photos per camera (55 trials, Caltech only) | answered 90.9%, **0 wrong**, within 1 h: 100% |
 | 20 photos per camera | refuses by design (minimum is 25) |
-| Clean test cameras, nothing injected (137) | 120 OK, 9 unsure, **8 flagged 1.2-1.5 h off** (see limits) |
+| 138 clean test cameras, nothing injected | 110 OK, 9 unsure, 19 "about 1 h off", **0 called "clock is off" (over 1.5 h)** (see limits) |
 
 Refusal thresholds (`beta=1.0, min_conf=0.7, max_mismatch=0.3`) were chosen on training cameras only. Two of them sit at the edge of the searched grid; test results stayed good, but a wider search was not done.
 
@@ -60,7 +57,7 @@ SunCheck also flags Caltech camera 7: its clock is about 12 h off in Jun-Aug 201
 * It finds the **hour, not the date**. A date off by weeks is not detected.
 * Flash-lit colour night photos (some Cuddeback cameras) confuse the image model; SunCheck usually says "unsure" instead of guessing.
 * Validated on two datasets (southern California and New Zealand). Other climates, the equator and polar summers are untested.
-* **8 of 137 clean test cameras were flagged 1.2-1.5 h off.** I could not verify whether these are real clock/DST issues or false alarms.
+* **19 of 138 clean test cameras (14%) were reported "about 1 h off".** An hour is the size of a daylight-saving mismatch, and with a few dozen photos "follows DST" and "fixed standard time" are hard to tell apart. I could not verify whether these are real small clock errors or DST ambiguity, so the app words it "about an hour off, maybe daylight saving" and never as a failure. None was reported as more than 1.5 h off (`scripts/dst_check.py`).
 * Caltech coordinates are approximate (the dataset gives no GPS).
 * JS and Python parity was tested on 240x180 thumbnails; for your own full-size photos the browser resizes to 80x60 itself, which can differ slightly from the training tiles.
 * Prior art: day/night-based timestamp reconstruction exists (e.g. [Sundial, arXiv:1901.09670](https://arxiv.org/abs/1901.09670)), and tools like CamTrapTools detect clock resets. I did not find an open, in-browser camera-trap tool that estimates the offset and refuses when unsure, but I did not search exhaustively.

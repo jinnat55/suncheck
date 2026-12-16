@@ -19,7 +19,7 @@ class Params:
 
 @dataclass
 class Result:
-    status: str                # "ok" | "shifted" | "unsure"
+    status: str                # "ok" | "small" | "shifted" | "unsure"
     correction_h: float        # hours to ADD to the recorded time (None if unsure)
     confidence: float
     mismatch: float
@@ -58,7 +58,8 @@ def audit(U, q, lat, lon, params=Params(), tolerance_h=1.0):
         return Result("unsure", None, conf, mism, "photos fit no single clock shift (flash-lit colour night photos or a clock that jumped)", n)
     if conf < params.min_conf:
         return Result("unsure", None, conf, mism, "evidence too weak to pick a shift", n)
-    status = "ok" if abs(circ(h)) <= tolerance_h else "shifted"
+    a = abs(circ(h))
+    status = "ok" if a <= 0.75 else "small" if a <= 1.5 else "shifted"   # same buckets as the web app
     return Result(status, h, conf, mism, "", n)
 
 def audit_months(times, U, q, lat, lon, params=Params(), min_images=10):

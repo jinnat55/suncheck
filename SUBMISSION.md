@@ -4,7 +4,6 @@
 **Tagline:** Every photo knows if it was day or night. Does your camera's clock agree?
 **Video:** (add the YouTube link here, embedding on, public or unlisted)
 **Code:** https://github.com/jinnat55/suncheck
-**Live demo:** https://jinnat55.github.io/suncheck/
 
 ## Inspiration
 Camera traps are how ecologists learn when wild animals are active. Every analysis of "nocturnal vs diurnal" trusts the camera's clock, and clocks drift, get reset, or are set to the wrong zone. Nobody can see that mistake in a spreadsheet, but a night photo stamped at noon is obvious to anyone who looks at the picture and knows where the sun was.
@@ -30,7 +29,7 @@ Flash-lit colour night photos fool a brightness model (SunCheck refuses those ca
 A tool that is honest about its limits: it says "unsure", it was tested on cameras it never saw, and it found a real bug in a public benchmark.
 
 ## Limits (we say this in the app and README too)
-Needs day and night photos; finds the hour, not the date; wrong coordinates or zone shift the answer by hours; tested only on southern California and New Zealand; 8 of 137 clean test cameras were flagged 1.2-1.5 h off and we could not verify whether those are real; Caltech coordinates are approximate.
+Needs day and night photos; finds the hour, not the date; wrong coordinates or zone shift the answer by hours; tested only on southern California and New Zealand; 19 of 138 clean test cameras (14%) were reported "about 1 h off" (the size of a daylight-saving mismatch; none was reported as more than 1.5 h off) and we could not verify whether those are real; Caltech coordinates are approximate.
 
 ## What's next
 Date recovery, more climates (tropics, high latitude), audio recorders (AudioMoth), and a Python CLI for batch audits.

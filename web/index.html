@@ -102,6 +102,7 @@
       <li><strong>It needs the place.</strong> Wrong coordinates by a few degrees only move the answer by minutes, but a wrong time zone moves it by hours.</li>
       <li><strong>It finds the hour, not the date.</strong> It assumes the calendar date is right. A date that is off by weeks barely changes the sun's schedule at mid-latitudes, and SunCheck does not claim to fix it.</li>
       <li><strong>Colour night photos from flash cameras confuse it,</strong> and so can dense fog. When the photos fit no single clock, it says so instead of guessing.</li>
+      <li><b>It can confuse daylight saving with a small clock error.</b> On clean test cameras about 1 in 7 came out "about an hour off". It says so as a question, never as a failure.</li>
       <li>Validated on two public datasets (Southern California, New Zealand). Other climates, near the equator, and polar summers are untested.</li>
     </ul>
     <p class="hint">Evaluation numbers and method: see the README. Code is MIT-licensed.</p>
