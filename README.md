@@ -10,6 +10,9 @@ Built for GenHacks 2026 · Track: Healthcare & Environmental · [MIT license](LI
 
 ## Try it
 
+**Live demo:** https://jinnat55.github.io/suncheck/ (no install; runs in your browser)
+
+
 ```bash
 cd web && python3 -m http.server 8765
 # open http://localhost:8765/       (add ?demo to jump straight into the sample audit)

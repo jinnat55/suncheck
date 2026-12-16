@@ -4,6 +4,7 @@
 **Tagline:** Every photo knows if it was day or night. Does your camera's clock agree?
 **Video:** (add the YouTube link here, embedding on, public or unlisted)
 **Code:** https://github.com/jinnat55/suncheck
+**Live demo:** https://jinnat55.github.io/suncheck/
 
 ## Inspiration
 Camera traps are how ecologists learn when wild animals are active. Every analysis of "nocturnal vs diurnal" trusts the camera's clock, and clocks drift, get reset, or are set to the wrong zone. Nobody can see that mistake in a spreadsheet, but a night photo stamped at noon is obvious to anyone who looks at the picture and knows where the sun was.
