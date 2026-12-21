@@ -1,4 +1,9 @@
-import { clockToDays, elevation, zoneKnown, standardOffsetHours } from "./sun.js";
+import { clockToDays, elevation, zoneKnown, standardOffsetHours, dstSpan } from "./sun.js";
+import { explainCorrection } from "./tzcheck.js";
+import { impact, drawImpact } from "./impact.js";
+import { drawDome } from "./sundome.js";
+import { createEarth, webglOk } from "./earth3d.js";
+import { initHero } from "./hero.js";
 import { features } from "./features.js";
 import { Forest } from "./model.js";
 import { makeEstimator, circ } from "./estimate.js";
@@ -11,14 +16,16 @@ const pad = (n) => String(n).padStart(2, "0");
 const fmtClock = (ms) => { const d = new Date(ms); const h = d.getUTCHours(); return `${(h % 12) || 12}:${pad(d.getUTCMinutes())} ${h < 12 ? "AM" : "PM"}`; };
 const fmtDate = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-let forest, est, globe, cams = [], cur = null, selected = null;
+let forest, est, globe = null, earthCard = null, cams = [], cur = null, selected = null;
 const tileCanvas = Object.assign(document.createElement("canvas"), { width: 80, height: 60 });
 const tctx = tileCanvas.getContext("2d", { willReadFrequently: true }); tctx.imageSmoothingQuality = "high";
 
 async function init() {
   const [model] = await Promise.all([fetch("model.json").then((r) => r.json()), loadLand("land.json")]);
   forest = new Forest(model); est = makeEstimator(forest);
-  globe = new Globe($("#globe"), 300);
+  initHero();                                                    // 3D hero; falls back by itself when WebGL is missing
+  if (webglOk()) { try { earthCard = await createEarth($("#earth-card-host"), { still: new URLSearchParams(location.search).has("still"), autoRotate: false, label: "3D Earth at the moment the selected photo was taken. The pin is the camera." }); } catch (e) { earthCard = null; } }
+  if (!earthCard) { $("#earth-card-host").hidden = true; $("#globe").hidden = false; globe = new Globe($("#globe"), 300); }
   const zones = Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : [];
   $("#zones").innerHTML = zones.map((z) => `<option value="${z}">`).join("");
   $("#zone").value = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
@@ -72,7 +79,7 @@ function analyse(cam) {
 
 function finish() {
   $("#progress").hidden = true; $("#workspace").hidden = false; $("#btn-demo").disabled = false;
-  cams.forEach(analyse); renderCamList(); select(cams[0]);
+  cams.forEach(analyse); renderCamList(); select(cams[0]); renderOverview();
   $("#workspace").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -100,21 +107,33 @@ function select(cam) {
   cam.view = { shift: r.correction ?? 0 };
   $("#shift").value = cam.view.shift; $("#by-month").checked = true;
   const lat = cam.site.lat, lon = cam.site.lon;
-  globe.setView(lat, lon);
+  if (globe) globe.setView(lat, lon);
+  if (earthCard) { earthCard.setPin(lat, lon); earthCard.focus(lat, lon, 3.0, 900); }
   renderVerdict(); renderMonths(); redraw(); renderEvidence();
   pickPhoto(cam.photos[Math.floor(cam.photos.length / 2)]);
+}
+
+/** "What kind of mistake is this?" in plain words; the daylight-saving sentence is about what the photos can and cannot tell apart. */
+function causeNote(cam, r, spanBoth) {
+  if (r.status !== "small" && r.status !== "shifted") return "";
+  let t = explainCorrection(r.correction, standardOffsetHours(cam.site.zone)).text;
+  if (r.status === "small" && cam.site.dst === "auto")
+    t += spanBoth ? " These photos cover both summer and winter time, so daylight saving alone is unlikely to explain it."
+      : " These photos fall in only one season of the daylight-saving cycle, so a daylight-saving mismatch cannot be told apart from a real one-hour error. Check the clock setting of the camera.";
+  return t;
 }
 
 function renderVerdict() {
   const cam = cur, r = cam.best.r, mo = Object.entries(cam.best.monthly).filter(([, x]) => x.status === "shifted");
   let cls = r.status, title, big = "";
+  const spanBoth = dstSpan(cam.photos.map((p) => p.naive), cam.site.zone).both;
   if (r.status === "ok") { title = "The clock agrees with the sun"; big = fmtH(r.correction); }
-  else if (r.status === "small") { title = "About an hour off, maybe daylight saving"; big = fmtH(r.correction); }
+  else if (r.status === "small") { title = spanBoth ? "About an hour off" : "About an hour off, maybe daylight saving"; big = fmtH(r.correction); }
   else if (r.status === "shifted") { title = `The clock is ${Math.abs(r.correction).toFixed(1)} hours off`; big = fmtH(r.correction); }
   else if (mo.length) { cls = "shifted"; title = `The clock is wrong in ${mo.length} of ${Object.keys(cam.best.monthly).length} months`; big = "Jumps mid-way"; }
   else { title = "Can't tell, and that is an honest answer"; big = "?"; }
   const why = r.status === "unsure" ? (mo.length ? "Over the whole deployment the photos fit no single shift, which is what a clock that was reset or flipped looks like. Month by month, it is clear." : r.reason) :
-    `Needed correction to the recorded time: <b>${fmtH(r.correction)}</b>. ${cam.dstNote ? "Detected: " + cam.dstNote + "." : ""}`;
+    `Needed correction to the recorded time: <b>${fmtH(r.correction)}</b>. ${cam.dstNote ? "Detected: " + cam.dstNote + "." : ""} ${causeNote(cam, r, spanBoth)}`;
   $("#verdict").className = "card verdict " + cls;
   $("#verdict").innerHTML = `<div><div class="big">${big}</div><h3>${title}</h3><p class="sub">${why}</p></div>
    <div class="stats"><div class="stat"><b>${r.n}</b><span>photos used</span></div><div class="stat"><b>${r.confidence ? Math.round(r.confidence * 100) + "%" : "–"}</b><span>confidence in shift</span></div><div class="stat"><b>${r.status === "unsure" && !r.mismatch ? "–" : Math.round(r.mismatch * 100) + "%"}</b><span>photos still disagree</span></div></div>`;
@@ -175,13 +194,56 @@ function redraw() {
   $("#chart-sub").textContent = `Each dot is a photo (x: time of day on the recorded clock, y: date). Shaded = sun below the horizon after a ${fmtH(cam.view.shift)} correction. ${nbad} of ${cam.photos.length} photos disagree.`;
   $("#shift-out").textContent = fmtH(cam.view.shift); $("#shift-out").style.color = aligned ? "var(--ok)" : "var(--text)";
   cam.geom = { L, T, pw, ph, d0, d1, xOf, yOf };
+  renderImpact();
+}
+function shiftOfCam(cam, i) {
+  const r = cam.best.monthly[new Date(cam.photos[i].naive).toISOString().slice(0, 7)];
+  if (r && r.status !== "unsure") return r.correction;
+  return cam.best.r.correction ?? 0;
+}
+function camImpact(cam, shiftOf) {
+  const days = cam.photos.map((p) => clockToDays(p.naive, cam.best.clock));
+  return impact(cam.photos, days, shiftOf, cam.site.lat, cam.site.lon, est.pNight, elevation);
+}
+const pct = (x) => Math.round(x * 100) + "%";
+function renderImpact() {
+  const cam = cur, r = camImpact(cam, (i) => shiftFor(i));
+  if (!r.night) { $("#impact-nums").innerHTML = `<p class="sub">No photo in this camera looks like night, so there is nothing to compare.</p>`; $("#impact-chart").getContext("2d").clearRect(0, 0, 9999, 9999); $("#impact-note").textContent = ""; return; }
+  $("#impact-nums").innerHTML = `<p class="sub">Photos that look like night but are filed in daylight (${r.night} night-looking photos)</p><div><span class="big2 ${r.shareStamped > 0.2 ? "bad" : "good"}">${pct(r.shareStamped)}</span><span class="arrow">→</span><span class="big2 ${r.shareFixed < 0.2 ? "good" : "bad"}">${pct(r.shareFixed)}</span></div><p class="sub">as stamped, then after the correction shown on the slider</p>`;
+  drawImpact($("#impact-chart"), r, cam.site.lat, cam.site.lon);
+  $("#impact-note").textContent = r.shareStamped > 0.2 ? "An analysis of when animals are active would count these night photos as daytime activity. This uses each photo's own brightness, not species labels." : "The stamped clock already agrees with the pictures, so an activity analysis would not be bent by it. This uses each photo's own brightness, not species labels.";
+}
+function renderOverview() {
+  const rows = cams.map((c, i) => {
+    const r = c.best.r, mo = monthSummary(c), st = r.status === "unsure" && mo ? "shifted" : r.status;
+    const im = camImpact(c, (k) => shiftOfCam(c, k)), corr = r.status === "unsure" ? (mo ? "varies by month" : "–") : fmtH(r.correction);
+    const why = r.status === "unsure" ? (mo ? `Wrong in ${mo.replace(" off", "")}.` : r.reason) : explainCorrection(r.correction, standardOffsetHours(c.site.zone)).text;
+    c._ov = { st, corr, im };
+    return `<tr data-i="${i}"><td><button class="lnk" data-i="${i}">${c.title}</button><span class="why">${c.sub}</span></td><td><span class="chip ${st}">${st === "unsure" ? "Can't tell" : st === "ok" ? "Clock OK" : st === "small" ? "About 1 h off" : "Clock is off"}</span></td><td>${corr}</td><td>${im.night ? pct(im.shareStamped) + " → " + pct(im.shareFixed) : "–"}</td><td>${c.photos.length}<span class="why">${why}</span></td></tr>`;
+  }).join("");
+  $("#overview").innerHTML = `<table class="ov"><thead><tr><th>Camera</th><th>Verdict</th><th>Correction</th><th>Filed in daylight</th><th>Photos / what it looks like</th></tr></thead><tbody>${rows}</tbody></table>`;
+  document.querySelectorAll("#overview .lnk").forEach((b) => b.addEventListener("click", () => { select(cams[+b.dataset.i]); $("#workspace").scrollIntoView({ behavior: "smooth", block: "start" }); }));
+  $("#overview-card").hidden = false;
+}
+function buildReport() {
+  const lab = { ok: "Clock OK", small: "About 1 h off", shifted: "Clock is off", unsure: "Can't tell" };
+  const rows = cams.map((c) => { const r = c.best.r, o = c._ov, months = Object.entries(c.best.monthly).filter(([, x]) => x.status === "shifted").map(([m, x]) => `${m} (${fmtH(x.correction)})`).join(", ");
+    return `<tr><td><b>${c.title}</b><br>${c.sub}</td><td class="s-${o.st}">${lab[o.st]}</td><td>${o.corr}</td><td>${r.confidence ? pct(r.confidence) : "–"}</td><td>${o.im.night ? pct(o.im.shareStamped) + " → " + pct(o.im.shareFixed) : "–"}</td><td>${c.photos.length}${months ? "<br>Months off: " + months : ""}</td></tr>`; }).join("");
+  $("#report").innerHTML = `<h1>SunCheck audit report</h1><p class="meta">Made ${new Date().toISOString().slice(0, 10)} in the browser. No photo left the computer.</p>
+   <table><thead><tr><th>Camera</th><th>Verdict</th><th>Correction to add to the recorded time</th><th>Confidence</th><th>Night-looking photos filed in daylight (stamped → corrected)</th><th>Photos</th></tr></thead><tbody>${rows}</tbody></table>
+   <h2>How to read this</h2><ul><li>SunCheck compares what each photo looks like (day or night) with where the sun was at the recorded time and place, and searches for the clock shift that makes them agree.</li><li>"Can't tell" means the evidence was too weak. It is not a pass.</li><li>It finds the hour, not the date. A wrong time zone or wrong coordinates moves the answer by hours.</li><li>About one hour can be a daylight-saving mismatch rather than a real clock error.</li></ul>
+   <p class="foot">SunCheck, GenHacks 2026. Code and evaluation: github.com/jinnat55/suncheck</p>`;
+  $("#report").hidden = false;
 }
 function est_th() { return forest.sun.threshold_deg; }
 
 function pickPhoto(p) {
   selected = p; const cam = cur, i = cam.photos.indexOf(p);
   const days = clockToDays(p.naive, cam.best.clock) + shiftFor(i) / 24;
-  globe.draw(days, { lat: cam.site.lat, lon: cam.site.lon });
+  if (globe) globe.draw(days, { lat: cam.site.lat, lon: cam.site.lon });
+  if (earthCard) earthCard.setSun(days);
+  const dm = drawDome($("#dome"), clockToDays(p.naive, cam.best.clock), shiftFor(i), cam.site.lat, cam.site.lon);
+  $("#dome-cap").textContent = `Sun at the recorded time: ${dm.recorded.elevation.toFixed(0)}°. After the correction: ${dm.corrected.elevation.toFixed(0)}°. (Below 0° the sun is under the horizon.)`;
   const e = elevation(days, cam.site.lat, cam.site.lon), looks = p.q > 0.5 ? "night" : "day";
   $("#selected").innerHTML = `<img src="${p.src}" alt="Camera trap photo recorded at ${fmtClock(p.naive)}"><figcaption>Recorded <b>${fmtDate(p.naive)} ${fmtClock(p.naive)}</b><br>Photo looks like <b>${looks}</b> · sun was <b>${e >= 0 ? "+" : ""}${e.toFixed(0)}°</b> ${e > 0 ? "above" : "below"} the horizon after the correction</figcaption>`;
   redrawMarker();
@@ -207,7 +269,7 @@ $("#btn-break").addEventListener("click", () => {
   const err = (Math.floor(Math.random() * 36) + 12) / 6 * (Math.random() < 0.5 ? -1 : 1);        // 2..8 h
   cur.photos.forEach((p) => (p.naive += err * 3600000)); cur.injected = (cur.injected || 0) + err;
   cur.title = cur.title.replace(/ \(clock broken by .*\)$/, "") + ` (clock broken by ${fmtH(err)})`;
-  analyse(cur); renderCamList(); select(cur);
+  analyse(cur); renderCamList(); select(cur); renderOverview();
   const r = cur.best.r; $("#verdict h3").insertAdjacentHTML("afterend", `<p class="sub">You added an error of <b>${fmtH(err)}</b>. SunCheck ${r.status === "unsure" ? "says it can't tell." : `finds a correction of <b>${fmtH(r.correction)}</b>, an error of ${Math.abs(circ(r.correction + err)).toFixed(1)} h.`}</p>`);
 });
 $("#chart").addEventListener("click", (ev) => {
@@ -217,6 +279,7 @@ $("#chart").addEventListener("click", (ev) => {
 });
 window.addEventListener("resize", () => cur && redraw());
 
+$("#btn-report").addEventListener("click", () => { buildReport(); addEventListener("afterprint", () => { $("#report").hidden = true; }, { once: true }); print(); });
 $("#btn-csv").addEventListener("click", () => {
   const rows = [["file", "camera", "recorded_time", "corrected_time", "correction_hours", "basis"]];
   cams.forEach((cam) => cam.photos.forEach((p) => {

@@ -27,6 +27,15 @@ cd web && python3 -m http.server 8765
 4. **Refuse when unsure.** Fewer than 25 photos, no day/night variation, too many photos that fit no single shift, or low confidence: the verdict is **"unsure"**, not a guess.
 5. **Month by month.** A clock that was reset or flipped part-way shows up in a per-month audit (a month needs 25+ photos).
 6. **Daylight saving.** Both "follows DST" (IANA zone) and "fixed standard time" are tried; the better fit wins.
+7. **Explain the correction** (`tzcheck`). A found shift is compared with common mistakes: AM/PM flip (12 h), UTC stamped as local, a whole-hour time-zone mix-up, or one hour of daylight saving. This is a hint to check, not a proof; when a camera's photos span both daylight-saving regimes the app says the cause is ambiguous.
+
+## What is new in v2
+
+* **3D Earth** (three.js, MIT, bundled in `web/vendor/`): the hero shows the real day/night line for the moment a photo was recorded and for the corrected time. Drag to turn it. Without WebGL the app falls back to the flat 2D globe; `prefers-reduced-motion` stops the animation. The land texture is stylised, drawn from Natural Earth outlines by `scripts/make_earth_texture.py` (no satellite imagery).
+* **What a wrong clock does to a study**: for the selected camera, the share of night-looking photos filed in daylight before and after the correction, and the hour-of-day histogram. It uses each photo's own brightness, not species labels.
+* **Sky chart**: where the sun was above the camera for the picked photo, at the recorded and the corrected time.
+* **All cameras at a glance** table and a printable one-page report (Print or save the report).
+* No evaluation numbers changed: v2 adds views and explanations, not a new model.
 
 The same code exists in Python (`suncheck/`, used for training and evaluation) and JavaScript (`web/js/`, used by the app). `scripts/parity.py` checks that they agree: feature differences below 3e-5, forest output within 0.003, and 100% class agreement on 75 demo thumbnails.
 
@@ -66,18 +75,18 @@ SunCheck also flags Caltech camera 7: its clock is about 12 h off in Jun-Aug 201
 
 * [Caltech Camera Traps](https://lila.science/datasets/caltechcameratraps) (CDLA-Permissive 1.0). Beery, Van Horn, Perona. *Recognition in Terra Incognita*, ECCV 2018.
 * [Wellington Camera Traps](https://lila.science/datasets/wellingtoncameratraps/) (CDLA-Permissive 1.0). Anton, Hartley, Geldenhuis, Wittmer. 2018. *Monitoring the mammalian fauna of urban areas using remote cameras and citizen science.* Journal of Urban Ecology 4(1). Both hosted by LILA BC.
-* Land outlines: Natural Earth (public domain).
+* Land outlines: Natural Earth (public domain). 3D: [three.js](https://threejs.org) (MIT, `web/vendor/THREE_LICENSE.txt`).
 * Demo thumbnails are small crops of dataset photos, (c) their contributors, shown under the dataset licenses.
 * **AI tools used:** Claude (Anthropic) assisted with research, code and writing; all numbers above come from the scripts in this repo.
 
 ## Repo map
 
 ```
-suncheck/   Python: sun.py, features.py, estimate.py
-web/        the app (index.html, js/, model.json, demo/)
+suncheck/   Python: sun.py, features.py, estimate.py, tzcheck.py
+web/        the app (index.html, js/ incl. earth3d, hero, impact, sundome, tzcheck; model.json, demo/, vendor/)
 scripts/    fetch_tiles, train_eval, make_demo, make_finding, verify_ampm, parity, screenshots
 tests/      pytest: sun maths, offset recovery, refusal rules, model export, eval consistency
 docs/       eval.json and screenshots
 ```
 
-`python3 -m pytest -q tests` runs the tests (about 0.2 s).
+`python3 -m pytest -q tests` runs the tests (about 0.2 s); `node tests/js_checks.mjs` checks the JavaScript helpers.
