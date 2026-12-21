@@ -103,7 +103,7 @@ function renderCamList() {
 function select(cam) {
   cur = cam; selected = null;
   document.querySelectorAll(".cam").forEach((b, i) => b.setAttribute("aria-pressed", cams[i] === cam));
-  const r = cam.best.r; cam.injected = 0;
+  const r = cam.best.r;
   cam.view = { shift: r.correction ?? 0 };
   $("#shift").value = cam.view.shift; $("#by-month").checked = true;
   const lat = cam.site.lat, lon = cam.site.lon;
@@ -133,7 +133,7 @@ function renderVerdict() {
   else if (mo.length) { cls = "shifted"; title = `The clock is wrong in ${mo.length} of ${Object.keys(cam.best.monthly).length} months`; big = "Jumps mid-way"; }
   else { title = "Can't tell, and that is an honest answer"; big = "?"; }
   const why = r.status === "unsure" ? (mo.length ? "Over the whole deployment the photos fit no single shift, which is what a clock that was reset or flipped looks like. Month by month, it is clear." : r.reason) :
-    `Needed correction to the recorded time: <b>${fmtH(r.correction)}</b>. ${cam.dstNote ? "Detected: " + cam.dstNote + "." : ""} ${causeNote(cam, r, spanBoth)}`;
+    `Needed correction to the recorded time: <b>${fmtH(r.correction)}</b>. ${cam.dstNote ? "Detected: " + cam.dstNote + " (a guess; the confidence below is about the shift, not about this choice, and a wrong choice moves the answer by about 1 h)." : ""} ${causeNote(cam, r, spanBoth)}`;
   $("#verdict").className = "card verdict " + cls;
   $("#verdict").innerHTML = `<div><div class="big">${big}</div><h3>${title}</h3><p class="sub">${why}</p></div>
    <div class="stats"><div class="stat"><b>${r.n}</b><span>photos used</span></div><div class="stat"><b>${r.confidence ? Math.round(r.confidence * 100) + "%" : "–"}</b><span>confidence in shift</span></div><div class="stat"><b>${r.status === "unsure" && !r.mismatch ? "–" : Math.round(r.mismatch * 100) + "%"}</b><span>photos still disagree</span></div></div>`;
@@ -268,9 +268,9 @@ $("#btn-break").addEventListener("click", () => {
   // inject a random clock error into every photo of this camera, then run the audit again
   const err = (Math.floor(Math.random() * 36) + 12) / 6 * (Math.random() < 0.5 ? -1 : 1);        // 2..8 h
   cur.photos.forEach((p) => (p.naive += err * 3600000)); cur.injected = (cur.injected || 0) + err;
-  cur.title = cur.title.replace(/ \(clock broken by .*\)$/, "") + ` (clock broken by ${fmtH(err)})`;
+  cur.title = cur.title.replace(/ \(clock broken by .*\)$/, "") + ` (clock broken by ${fmtH(circ(cur.injected))})`;
   analyse(cur); renderCamList(); select(cur); renderOverview();
-  const r = cur.best.r; $("#verdict h3").insertAdjacentHTML("afterend", `<p class="sub">You added an error of <b>${fmtH(err)}</b>. SunCheck ${r.status === "unsure" ? "says it can't tell." : `finds a correction of <b>${fmtH(r.correction)}</b>, an error of ${Math.abs(circ(r.correction + err)).toFixed(1)} h.`}</p>`);
+  const r = cur.best.r; $("#verdict h3").insertAdjacentHTML("afterend", `<p class="sub">You added <b>${fmtH(err)}</b>${Math.abs(cur.injected - err) > 0.01 ? `, so the clock is now off by <b>${fmtH(circ(cur.injected))}</b> in total` : ""}. SunCheck ${r.status === "unsure" ? "says it can't tell." : `finds a correction of <b>${fmtH(r.correction)}</b>, which misses the true error by ${Math.abs(circ(r.correction + cur.injected)).toFixed(1)} h.`}</p>`);
 });
 $("#chart").addEventListener("click", (ev) => {
   const g = cur.geom, r = $("#chart").getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 1e9;
@@ -300,7 +300,18 @@ function renderFinding(items) {
 // ---------- own photos ------------------------------------------------------------
 const own = { files: [], csv: null };
 function ownReady() {
-  const ok = own.files.length && $("#lat").value !== "" && $("#lon").value !== "" && zoneKnown($("#zone").value);
+  const latS = $("#lat").value, lonS = $("#lon").value, zone = $("#zone").value, lat = +latS, lon = +lonS;
+  const msgs = []; let block = false;
+  if (latS !== "" && (Math.abs(lat) > 90)) { block = true; msgs.push(Math.abs(lat) <= 180 && lonS !== "" && Math.abs(lon) <= 90 ? "Latitude must be between -90 and 90. Latitude and longitude look swapped." : "Latitude must be between -90 and 90."); }
+  if (lonS !== "" && Math.abs(lon) > 180) { block = true; msgs.push("Longitude must be between -180 and 180."); }
+  if (zone !== "" && !zoneKnown(zone)) { block = true; msgs.push("Time zone not recognised. Pick one from the list, for example America/Los_Angeles."); }
+  if (!block && latS !== "" && lonS !== "" && zone !== "" && zoneKnown(zone)) {
+    const off = standardOffsetHours(zone), expect = lon / 15;
+    const diff = Math.min(Math.abs(off - expect), 24 - Math.abs(off - expect));
+    if (diff > 3.5) msgs.push(`Check the signs: this time zone is ${off >= 0 ? "+" : ""}${off} h from UTC, but longitude ${lon} suggests about ${expect >= 0 ? "+" : ""}${expect.toFixed(0)} h. West of Greenwich and south of the equator are negative.`);
+  }
+  $("#own-check").textContent = msgs.join(" ");
+  const ok = own.files.length && latS !== "" && lonS !== "" && zoneKnown(zone) && !block;
   $("#btn-own").disabled = !ok;
 }
 ["#lat", "#lon", "#zone"].forEach((s) => $(s).addEventListener("input", ownReady));

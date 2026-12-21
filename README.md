@@ -6,6 +6,10 @@ finds the clock error, and says **"can't tell"** when the evidence is weak. It r
 
 Built for GenHacks 2026 · Track: Healthcare & Environmental · [MIT license](LICENSE)
 
+![SunCheck v2: a 3D Earth shows the day/night line for the recorded and the corrected clock](docs/v2_hero.png)
+
+![What a wrong clock does to a study, and the sky above the camera](docs/v2_impact.png)
+
 ![Verdict for a camera whose clock was broken by 2.7 h](docs/gallery_3_break.png)
 
 ## Try it
@@ -41,12 +45,12 @@ The same code exists in Python (`suncheck/`, used for training and evaluation) a
 
 ## Evaluation (held-out cameras)
 
-Cameras, not photos, are split into train (178) and test (177) so the model never sees a test camera. Errors are injected into test cameras; numbers come from `docs/eval.json` (`python3 scripts/train_eval.py`).
+Cameras, not photos, are split into train (178) and test (177) so the model never sees a test camera. Errors are injected into test cameras; numbers come from `docs/eval.json` (`scripts/train_eval.py` made them; it needs the LILA data, which is not in this repo, so the numbers can be read but not re-run from here).
 
 | Check | Result |
 |---|---|
 | Day/night accuracy on unseen cameras | **95.9%** (colour-only baseline 85.5%) |
-| 40 photos per camera, random injected offset (560 trials) | answered 94.1%, **wrong by more than 1.5 h: 0.2%**, median error 20 min, within 1 h: 92% |
+| 40 photos per camera, random injected offset (560 trials) | answered 94.1%, **wrong by more than 1.5 h in about 1% of answered trials** (Caltech 0 of about 130, Wellington 1.5%, about 6 of 400), median error 20 min, within 1 h: 92% |
 | 100 photos per camera (55 trials, Caltech only) | answered 90.9%, **0 wrong**, within 1 h: 100% |
 | 20 photos per camera | refuses by design (minimum is 25) |
 | 138 clean test cameras, nothing injected | 110 OK, 9 unsure, 19 "about 1 h off", **0 called "clock is off" (over 1.5 h)** (see limits) |
@@ -55,9 +59,9 @@ Refusal thresholds (`beta=1.0, min_conf=0.7, max_mismatch=0.3`) were chosen on t
 
 ## Finding: in a public benchmark, midnight became noon
 
-The Caltech Camera Traps metadata has 27,889 photos stamped in the 12 o'clock hour of the day and only 273 in the 12 o'clock hour of the night. The cameras print their own time on each photo, and it shows why: `12:22 AM` was stored as `12:22`, which reads as noon. OCR of the printed banner on 400 random "noon" photos could read 91 banners; 74 of those were AM. So **at least about 5,000 (74/400 of 27,889), and likely 10,000 or more**, dark infrared photos in that benchmark carry a noon timestamp. This is a lower bound, not a count: most banners were unreadable. The sample cameras in the app skip that hour so the bug does not pollute the demo. Evidence cards are in the app; method in `scripts/verify_ampm.py`.
+The Caltech Camera Traps metadata has 27,889 photos stamped in the 12 o'clock hour of the day and only 273 in the 12 o'clock hour of the night. The cameras print their own time on each photo, and it shows why: `12:22 AM` was stored as `12:22`, which reads as noon. OCR of the printed banner on 400 random "noon" photos could read 91 banners; 74 of those were AM. So an estimate from the readable banners is **about 5,000 (74/400 of 27,889; sampling range about 4,100 to 6,200)**, and probably more, because most banners were unreadable. At least 74 of the 400 sampled photos are certain. The 5,000 is an extrapolation, not a count. The sample cameras in the app skip that hour so the bug does not pollute the demo. Evidence cards are in the app; method in `scripts/verify_ampm.py`.
 
-SunCheck also flags Caltech camera 7: its clock is about 12 h off in Jun-Aug 2011, about 10.5 h in Dec 2011, then +1.8 h in Jan 2012 and fine by Feb 2012 (month-by-month audit).
+SunCheck also flags Caltech camera 7: its clock is about 12 h off in Jul and Aug 2011 and about 10.5 h off in Dec 2011 (month-by-month audit; months with fewer than 25 photos are reported as "can't tell").
 
 ## Limits (read before trusting a result)
 

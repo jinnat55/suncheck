@@ -1,41 +1,71 @@
-# Devpost submission text: SunCheck (GenHacks 2026)
+# SunCheck: Devpost submission text (v2)
 
-**Track:** Healthcare & Environmental
-**Tagline:** Every photo knows if it was day or night. Does your camera's clock agree?
-**Video:** (add the YouTube link here, embedding on, public or unlisted)
-**Code:** https://github.com/jinnat55/suncheck
+Track: Healthcare & Environmental
+Live demo: https://jinnat55.github.io/suncheck/
+Code (MIT): https://github.com/jinnat55/suncheck
+Video: https://youtu.be/7RiewGR6zhQ   (file: suncheck_demo_v2.mp4, 1:45, AI voiceover, captions in captions.srt)
+
+## Tagline (under 60 characters)
+Does your camera trap's clock agree with the sun?
 
 ## Inspiration
-Camera traps are how ecologists learn when wild animals are active. Every analysis of "nocturnal vs diurnal" trusts the camera's clock, and clocks drift, get reset, or are set to the wrong zone. Nobody can see that mistake in a spreadsheet, but a night photo stamped at noon is obvious to anyone who looks at the picture and knows where the sun was.
+Wildlife researchers use camera traps to learn when animals are active. That analysis trusts the time stamp on every photo. When a camera's clock is wrong, a night photo is filed at noon and the result is bent without any warning. While reading a public camera-trap benchmark, I found photos stamped "12 o'clock noon" that were taken after midnight.
 
 ## What it does
-SunCheck audits camera-trap timestamps in the browser. For each photo it estimates "looks like day or night". It computes where the sun was at the recorded time and place, then searches for the clock correction that makes the two agree. It reports the shift with a confidence, a month-by-month verdict (to catch clocks that jumped), the photos that still disagree, and corrected timestamps as CSV. When the evidence is weak (too few photos, no day/night variation, photos that fit no single clock) it says **unsure** instead of guessing. You can turn the clock yourself with a slider, or press "Break the clock" to inject a random error and watch SunCheck find it. Photos never leave your computer.
+SunCheck audits a camera trap's clock using only the photos. For each photo it estimates how bright the scene looks (day or night), compares that with where the sun really was at the recorded time and place, and searches for the clock shift that makes the two agree. It says "can't tell" when the evidence is weak.
 
-## What we found
-In the public Caltech Camera Traps metadata, 27,889 photos are stamped in the 12 o'clock hour of the day and only 273 in the 12 o'clock hour of the night. The cameras print their own time on the photo, and OCR of 400 random "noon" photos shows that 12:xx AM was stored as 12:xx, which reads as noon. At least 74 of the 400 were provably after midnight (a lower bound: most banners were unreadable), so thousands of dark infrared photos carry a noon timestamp. SunCheck also flags one Caltech camera whose clock was about 12 hours off in July, August and December 2011.
+New in v2:
+- A real 3D Earth shows the day/night line for the recorded time and for the corrected time, over one real photo.
+- A month-by-month audit finds clocks that were reset or flipped part-way through a deployment.
+- A panel shows what a wrong clock does to a study: the share of night-looking photos filed in daylight, before and after the correction (40% to 15% for the demo camera).
+- A sky chart shows where the sun was above the camera at both times.
+- SunCheck suggests a likely cause for a shift (AM/PM flip, UTC stamped as local, time-zone mix-up, daylight saving) and says when daylight saving cannot be told apart from a real one-hour error.
+- An overview of all audited cameras and a printable report.
+Everything runs in the browser. No photo is uploaded.
 
-## How we built it
-* Python: a 40-tree random forest on 14 brightness/colour features of an 80x60 tile of each photo; a NOAA-style solar elevation model; a tempered likelihood over 144 candidate clock shifts; refusal rules. Trained and evaluated with **whole cameras held out** (178 train, 177 test).
-* JavaScript: the same feature code, forest and estimator re-implemented for the browser (feature differences below 3e-5, 100% class agreement on 75 test thumbnails), canvas charts, an orthographic globe with the day/night terminator, EXIF reading for your own photos.
-* Data: Caltech Camera Traps and Wellington Camera Traps (LILA BC, CDLA-Permissive 1.0).
+## How I built it
+- Python for training and evaluation (`suncheck/`), JavaScript for the app (`web/js/`). A parity test checks that both give the same answers.
+- A 40-tree random forest on 14 simple brightness and colour features of an 80x60 tile of each photo gives P(night). It is exported as a 155 KB JSON file.
+- NOAA-style solar elevation, a logistic curve P(night | elevation), and a grid search over 144 clock shifts (10-minute steps) with a tempered likelihood.
+- Refusal rules: at least 25 photos, enough day/night variation, a limit on photos that fit no shift, and a confidence floor.
+- three.js (MIT, bundled) with a custom shader for the 3D Earth. The land texture is drawn from Natural Earth outlines, not satellite imagery.
+- Data: Caltech Camera Traps and Wellington Camera Traps (LILA BC).
 
-## Evaluation (unseen cameras, injected clock errors)
-With 40 photos per camera: answers 94% of the time, wrong by more than 1.5 h in 0.2% of 560 trials, median error 20 min, 92% within one hour. With 100 photos: 0 wrong in 55 trials. Day/night accuracy on unseen cameras 95.9% (colour-only baseline 85.5%).
+## Evaluation (held-out cameras)
+Cameras, not photos, are split into train (178) and test (177). With 40 photos per camera and a random injected offset (560 trials): answered in 94% of trials, wrong by more than 1.5 h in about 1% of answered trials (Caltech 0 of about 130, Wellington 1.5%), median error 20 minutes. Numbers are in `docs/eval.json` and the README; the evaluation data is not bundled, so they can be read but not re-run from the repo.
 
 ## Challenges
-Flash-lit colour night photos fool a brightness model (SunCheck refuses those cameras instead of guessing). Daylight saving time looked like a 1-hour clock error until we modelled "follows DST" and "fixed standard time" separately. Our first sun model was too soft, and we calibrated it on training cameras only.
+- Colour night photos from flash cameras and dense fog look like day or night in odd ways, so SunCheck refuses instead of guessing.
+- Daylight saving: on 138 clean test cameras, none was called "clock is off", but 19 (14%) came out "about 1 h off", which may be daylight saving. This is not verified. The app now says so.
+- The first version of the 3D hero was too heavy for software rendering, so I added a still mode for tests and a 2D fallback when WebGL is missing.
 
 ## Accomplishments
-A tool that is honest about its limits: it says "unsure", it was tested on cameras it never saw, and it found a real bug in a public benchmark.
+- Held-out evaluation by camera, with the refusal rules chosen on training cameras only.
+- A dataset finding: at least 74 of 400 sampled "noon" photos in Caltech Camera Traps were taken after midnight (a sample result; scaled up it suggests about 5,000 photos, range 4,100 to 6,200, probably more because many banners are unreadable).
+- A tool that explains what the clock error would do to a study, not only that it exists.
 
-## Limits (we say this in the app and README too)
-Needs day and night photos; finds the hour, not the date; wrong coordinates or zone shift the answer by hours; tested only on southern California and New Zealand; 19 of 138 clean test cameras (14%) were reported "about 1 h off" (the size of a daylight-saving mismatch; none was reported as more than 1.5 h off) and we could not verify whether those are real; Caltech coordinates are approximate.
+## What I learned
+Refusing is a feature. A tool that says "can't tell" is easier to trust than one that always answers.
 
 ## What's next
-Date recovery, more climates (tropics, high latitude), audio recorders (AudioMoth), and a Python CLI for batch audits.
-
-## AI tools used
-Claude (Anthropic) for research, code and writing. The demo video narration is an AI voice (Piper TTS, en_US-lessac-high). Final numbers come from the scripts in the repo.
+- Check the "about 1 h off" cameras with photos from both seasons.
+- Recover the date, not only the hour.
+- More climates: near the equator and polar summers are untested.
 
 ## Built with
-python, scikit-learn, numpy, javascript, html5-canvas, css, playwright, ffmpeg, piper-tts, LILA BC datasets
+Python, NumPy, scikit-learn, JavaScript, three.js, WebGL (GLSL), HTML/CSS, GitHub Pages, Piper TTS (voiceover), ffmpeg, Playwright
+
+## AI tools used
+Claude (Anthropic) helped with research, code and writing. The video narration is an AI voice (Piper TTS). All numbers come from the scripts in the repository.
+
+## Image captions
+1. thumbnail.png: One real photo, two clocks. The camera says 1:00 PM, the photo looks like night.
+2. gallery_1_hero_corrected.png: After a +12 h correction the sun is 33 degrees below the horizon and the photo and the sky agree.
+3. gallery_2_verdict.png: Month-by-month audit: this camera's clock is wrong in 3 of 13 months.
+4. gallery_3_impact.png: What a wrong clock does to a study: 40% of night-looking photos are filed in daylight as stamped, 15% after correction.
+5. gallery_4_sky.png: The sky above the camera at the recorded time (red ring) and the corrected time (green dot).
+6. gallery_5_cause.png: After Break the clock adds a random error, SunCheck finds it and suggests a likely cause.
+7. gallery_6_finding.png: Dataset finding: photos stamped 12 o'clock noon that were taken after midnight.
+
+## Do not tick
+"Best Use of Deployxa": SunCheck is hosted on GitHub Pages, not Deployxa.
