@@ -289,7 +289,7 @@ $("#btn-csv").addEventListener("click", () => {
     const iso = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
     rows.push([p.name, cam.title.replace(/,/g, " "), iso(p.naive), h === null ? "" : iso(p.naive + h * 3600000), h === null ? "" : h.toFixed(2), basis]);
   }));
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" })), download: "suncheck-corrected-times.csv" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c)).join(",")).join("\n")], { type: "text/csv" })), download: "suncheck-corrected-times.csv" });
   a.click(); URL.revokeObjectURL(a.href);
 });
 

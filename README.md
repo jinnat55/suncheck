@@ -35,6 +35,8 @@ cd web && python3 -m http.server 8765
 
 ## What is new in v2
 
+- **Turn the clock.** A slider on the first screen turns the recorded clock by up to 12 h either way. The 3D Earth's day/night line, the sun's height and a day-or-night verdict follow it, so you can see the photo and the sky agree at +12 h.
+
 * **3D Earth** (three.js, MIT, bundled in `web/vendor/`): the hero shows the real day/night line for the moment a photo was recorded and for the corrected time. Drag to turn it. Without WebGL the app falls back to the flat 2D globe; `prefers-reduced-motion` stops the animation. The land texture is stylised, drawn from Natural Earth outlines by `scripts/make_earth_texture.py` (no satellite imagery).
 * **What a wrong clock does to a study**: for the selected camera, the share of night-looking photos filed in daylight before and after the correction, and the hour-of-day histogram. It uses each photo's own brightness, not species labels.
 * **Sky chart**: where the sun was above the camera for the picked photo, at the recorded and the corrected time.

@@ -33,6 +33,7 @@
       <div class="seg" role="group" aria-label="Choose which clock to show">
         <button type="button" id="m-rec" aria-pressed="true">As recorded</button><button type="button" id="m-fix" aria-pressed="false">Corrected</button>
       </div>
+      <label class="turn" for="m-turn"><span>Turn the clock: <b id="m-turn-val">+0 h</b></span><input type="range" id="m-turn" min="-12" max="12" step="0.25" value="0" aria-describedby="m-read"></label>
       <div class="m-read" id="m-read" aria-live="polite"></div>
     </aside>
   </div>

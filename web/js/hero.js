@@ -17,11 +17,23 @@ export async function initHero() {
   };
   const set = async (m, user) => {
     if (user) touched = true; if (m === mode && earth) return;
-    const from = mode === "rec" ? rec : fix; mode = m;
+    const from = earth ? earth.sunDays?.() ?? (mode === "rec" ? rec : fix) : (mode === "fix" ? fix : rec); mode = m;
     $("#m-rec").setAttribute("aria-pressed", m === "rec"); $("#m-fix").setAttribute("aria-pressed", m === "fix"); $("#m-read").innerHTML = read[m];
+    turn.value = m === "rec" ? 0 : 12; $("#m-turn-val").textContent = m === "rec" ? "+0 h" : "+12 h";
     if (earth) await earth.animateSun(from, m === "rec" ? rec : fix, 1900);
   };
   $("#m-read").innerHTML = read.rec;
+  const turn = $("#m-turn"), pad = (n) => String(n).padStart(2, "0");
+  const when = (h) => { const d = new Date(NAIVE + h * 3600000), hh = d.getUTCHours(); return `${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()} · ${hh % 12 || 12}:${pad(d.getUTCMinutes())} ${hh < 12 ? "AM" : "PM"}`; };
+  const onTurn = (h, fromUser) => {
+    if (fromUser) touched = true;
+    const e = position(rec + h / 24, LAT, LON).elevation, night = e < 0;
+    $("#m-turn-val").textContent = (h >= 0 ? "+" : "−") + Math.abs(h).toFixed(h % 1 ? 2 : 0) + " h";
+    $("#m-rec").setAttribute("aria-pressed", h === 0); $("#m-fix").setAttribute("aria-pressed", h === 12);
+    $("#m-read").innerHTML = `<div class="row"><span>Clock reads</span><b>${when(h)}</b></div><div class="row"><span>Sun above the camera</span><b>${fmtEl(e)} (${night ? "below the horizon" : "above the horizon"})</b></div><div class="row"><span>The photo looks like</span><b>night</b></div><div class="row"><span>Do they agree?</span><b class="${night ? "ok" : "bad"}">${night ? "Yes: sun says night" : "No: sun says day"}</b></div>`;
+    if (earth) earth.setSun(rec + h / 24);
+  };
+  turn.addEventListener("input", () => { mode = null; onTurn(+turn.value, true); });
   $("#m-rec").addEventListener("click", () => set("rec", true)); $("#m-fix").addEventListener("click", () => set("fix", true));
   if (!webglOk()) { $("#no-webgl-note").hidden = false; document.body.classList.add("no-webgl"); return; }
   try {

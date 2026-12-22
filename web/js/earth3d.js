@@ -76,12 +76,14 @@ export async function createEarth(host, opts = {}) {
     camera.aspect = W / H; applyCamera(); draw();
   }
   function draw() { renderer.render(scene, camera); }
-  function setSunDays(n) { const s = subsolar(n), v = toVec(s.lat, s.lon); sunDir.copy(v); draw(); return s; }
+  let curDays = 0;
+  function setSunDays(n) { curDays = n; const s = subsolar(n), v = toVec(s.lat, s.lon); sunDir.copy(v); draw(); return s; }
   function tween(ms, fn, done) { const t = { t0: performance.now(), ms: reduced ? 1 : ms, fn, done }; st.tweens.push(t); if (opts.still) fn(1); loop(); return t; }
 
   const api = {
     renderer, camera, view, canvas, draw,
     setSun: setSunDays,
+    sunDays: () => curDays,
     /** swing the terminator from one moment to another (days since J2000); resolves when finished */
     animateSun(from, to, ms = 1600) { return new Promise((res) => tween(ms, (p) => { const e = ease(p); setSunDays(from + (to - from) * e); }, res)); },
     setPin(lat, lon) { if (lat === null) { pin.visible = false; draw(); return; } pin.visible = true; const v = toVec(lat, lon); pin.position.copy(v); pin.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.clone().normalize()); draw(); },

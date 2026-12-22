@@ -125,3 +125,7 @@ code{overflow-wrap:anywhere;word-break:break-word}
 .form,.form>*,fieldset,label.file{min-width:0}
 label.file code{display:inline;overflow-wrap:anywhere}
 label.file{display:block}label.file input{display:block;max-width:100%;margin-top:6px}
+
+.turn{display:block;margin:2px 0 10px}.turn span{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:4px}.turn b{color:#ffd067}
+.turn input{width:100%;min-height:44px;accent-color:#ffb020}
+.m-read .ok{color:#7fe3a3}.m-read .bad{color:#ff8a8a}
