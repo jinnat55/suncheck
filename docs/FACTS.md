@@ -23,3 +23,23 @@ As of 22 Dec 2026. Evaluation numbers come from `docs/eval.json` (made by `scrip
 - That the Earth texture is satellite imagery (it is stylised, from Natural Earth outlines).
 - That SunCheck recovers the date, or works near the equator or at polar summers (untested).
 - That it used Deployxa.
+
+## More sourced numbers (added 22 Dec after review)
+| Claim | Value | Source |
+|---|---|---|
+| Day/night accuracy on unseen cameras | 95.9%; colour-only baseline 85.5% | docs/eval.json `image_accuracy`, `colour_only_accuracy` |
+| 100 photos per camera | 55 trials, 90.9% answered, 0 wrong, all Caltech (Wellington has no 100-photo trials) | `by_n.100` |
+| Injected clock error in the evaluation | uniform from -12 h to +11 h 50 min, 10-minute steps | scripts/train_eval.py line 71; `injected_offset_hours` |
+| Pooled error rate at 40 photos | 6 wrong of 530 answered = 1.1% (derived by hand from the two dataset rows) | `by_n_40_pooled_from_datasets` |
+| Noon photos in the benchmark | 27,889 in the 12 o'clock hour of the day, 273 in the 12 o'clock hour of the night | scripts/make_finding.py on the LILA metadata (data not in repo) |
+| Banners read by OCR | 91 readable of 400 (74 AM, 17 PM) | data/ampm_ocr.json |
+| Camera 7 | 330 photos; flagged months Jul 2011 +11.8 h, Aug 2011 +11.8 h, Dec 2011 +10.5 h; the month strip counts 3 of 13 months | computed live by the app (month audit, minimum 25 photos per month) |
+| camtrapR and `ct` apply a shift and do not estimate it | camtrapR `timeShiftImages` takes a time shift table; `ct_correct_datetime` takes a correction table | search.r-project.org camtrapR timeShiftImages; rdrr.io ct_correct_datetime (read 22 Dec). "I did not find a tool that estimates it" is the safe wording |
+| Prior art | Sundial (arXiv:1901.09670) reconstructs timestamps from day/night; SunCheck differs by using the sun model per camera and refusing when unsure | README "Limits" |
+
+## Honest framing to keep
+- Camera 7 was chosen because it is a real broken camera. It is not part of the clean evaluation. Say so.
+- "Break the clock" is a simulation (a random 2-8 h error added by the app). Say so.
+- The 15% left after correction is photos where the model and the corrected sun still disagree (model error, and month shifts that differ); it is not unexplained.
+- The "likely cause" text is a hint from a lookup table of common mistakes, not a measurement.
+- The 5,000 noon-photo figure is an extrapolation; only "at least 74 of 400 sampled" is a count.

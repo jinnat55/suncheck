@@ -69,3 +69,9 @@ Claude (Anthropic) helped with research, code and writing. The video narration i
 
 ## Do not tick
 "Best Use of Deployxa": SunCheck is hosted on GitHub Pages, not Deployxa.
+
+
+## Added 22 Dec (after review)
+- Track fit: the entry fits the Environmental half (data quality for wildlife research).
+- Prior art: Sundial (arXiv:1901.09670) reconstructs timestamps from day and night. camtrapR timeShiftImages and the R package ct apply a given shift but I did not find a tool that estimates it from the photos; SunCheck exports a camtrapR time shift table.
+- Camera 7 is a hand-picked real broken camera, outside the clean evaluation. Break the clock is a simulation.

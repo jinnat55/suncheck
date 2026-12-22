@@ -4,7 +4,7 @@
 SunCheck looks at what each photo *looks like* (day or night), compares it with where the sun *was* at the recorded time and place,
 finds the clock error, and says **"can't tell"** when the evidence is weak. It runs entirely in the browser. No photo is ever uploaded.
 
-Built for GenHacks 2026 · Track: Healthcare & Environmental · [MIT license](LICENSE)
+Built for GenHacks 2026 · Track: Healthcare & Environmental (it fits the Environmental half: wildlife-research data quality) · [MIT license](LICENSE)
 
 ![SunCheck v2: a 3D Earth shows the day/night line for the recorded and the corrected clock](docs/v2_hero.png)
 
@@ -49,7 +49,9 @@ The same code exists in Python (`suncheck/`, used for training and evaluation) a
 
 ## Evaluation (held-out cameras)
 
-Cameras, not photos, are split into train (178) and test (177) so the model never sees a test camera. Errors are injected into test cameras; numbers come from `docs/eval.json` (`scripts/train_eval.py` made them; it needs the LILA data, which is not in this repo, so the numbers can be read but not re-run from here).
+Camera 7 in the demo was chosen because it is a real broken camera; it is not part of the clean evaluation. The "Break the clock" button is a simulation: it adds a random 2 to 8 h error.
+
+Cameras, not photos, are split into train (178) and test (177) so the model never sees a test camera. Errors are injected into test cameras, uniform from -12 h to +11 h 50 min in 10-minute steps; numbers come from `docs/eval.json` (`scripts/train_eval.py` made them; it needs the LILA data, which is not in this repo, so the numbers can be read but not re-run from here).
 
 | Check | Result |
 |---|---|

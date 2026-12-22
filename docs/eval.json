@@ -161,5 +161,13 @@
    "unsure": 8
   },
   "note": "138 clean test cameras (cct:7 excluded, known broken); per-dataset zone; small = 0.75-1.5 h; none above 1.5 h; scripts/dst_check.py"
- }
+ },
+ "by_n_40_pooled_from_datasets": {
+  "answered_trials": 530,
+  "wrong_over_1p5h_trials": 6,
+  "wrong_rate_of_answered": 0.0113,
+  "note": "Derived by hand from the cct and wel rows above. The 'all' row came from a separate simulation draw and is not consistent with them; quote this pooled figure instead."
+ },
+ "clean_run_note": "clean_run is an older bucketing and is superseded by clean_run_app_buckets (110 OK, 19 about 1 h off, 9 unsure).",
+ "injected_offset_hours": "uniform on -12 h to +11 h 50 min in 10-minute steps (scripts/train_eval.py line 71)"
 }
