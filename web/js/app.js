@@ -281,15 +281,29 @@ window.addEventListener("resize", () => cur && redraw());
 
 $("#btn-report").addEventListener("click", () => { buildReport(); addEventListener("afterprint", () => { $("#report").hidden = true; }, { once: true }); print(); });
 $("#btn-csv").addEventListener("click", () => {
-  const rows = [["file", "camera", "recorded_time", "corrected_time", "correction_hours", "basis"]];
+  const rows = [["file", "camera", "recorded_time", "corrected_time", "correction_hours", "time_offset_seconds", "basis"]];
   cams.forEach((cam) => cam.photos.forEach((p) => {
     const m = new Date(p.naive).toISOString().slice(0, 7), mr = cam.best.monthly[m], cr = cam.best.r;
     let h = null, basis = "can't tell";
     if (mr && mr.status !== "unsure") { h = mr.correction; basis = "month"; } else if (cr.status !== "unsure" && !Object.values(cam.best.monthly).some((x) => x.status === "shifted" && Math.abs(x.correction - cr.correction) > 1.5)) { h = cr.correction; basis = "camera"; }
     const iso = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
-    rows.push([p.name, cam.title.replace(/,/g, " "), iso(p.naive), h === null ? "" : iso(p.naive + h * 3600000), h === null ? "" : h.toFixed(2), basis]);
+    rows.push([p.name, cam.title.replace(/,/g, " "), iso(p.naive), h === null ? "" : iso(p.naive + h * 3600000), h === null ? "" : h.toFixed(2), h === null ? "" : Math.round(h * 3600), basis]);
   }));
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c)).join(",")).join("\n")], { type: "text/csv" })), download: "suncheck-corrected-times.csv" });
+  a.click(); URL.revokeObjectURL(a.href);
+});
+
+$("#btn-camtrapr").addEventListener("click", () => {
+  // camtrapR timeShiftImages table: "+" moves image dates into the future (the camera clock lagged behind the real time).
+  const rows = [["Station", "timeshift", "sign"]]; let skipped = 0;
+  cams.forEach((cam) => {
+    const r = cam.best.r, mixed = Object.values(cam.best.monthly).some((x) => x.status === "shifted" && Math.abs(x.correction - r.correction) > 1.5);
+    if (r.status === "unsure" || mixed) { skipped++; return; }
+    const s = Math.round(Math.abs(r.correction) * 3600), pad = (n) => String(n).padStart(2, "0");
+    rows.push([String(cam.id).replace(/[^\w.-]/g, "_"), `0:0:0 ${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}`, r.correction >= 0 ? "+" : "-"]);
+  });
+  $("#own-msg").textContent = skipped ? `${skipped} camera(s) left out of the camtrapR table: no single reliable shift.` : "";
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" })), download: "suncheck-camtrapR-timeShiftTable.csv" });
   a.click(); URL.revokeObjectURL(a.href);
 });
 
