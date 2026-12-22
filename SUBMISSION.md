@@ -61,7 +61,7 @@ Claude (Anthropic) helped with research, code and writing. The video narration i
 ## Image captions
 1. thumbnail.png: One real photo, two clocks. The camera says 1:00 PM, the photo looks like night.
 2. gallery_1_hero_corrected.png: After a +12 h correction the sun is 33 degrees below the horizon and the photo and the sky agree.
-3. gallery_2_verdict.png: Month-by-month audit: this camera's clock is wrong in 3 of 13 months.
+3. gallery_2_verdict.png: Month-by-month audit: this camera's clock is wrong in all 3 months that can be judged (the other 10 have too little evidence).
 4. gallery_3_impact.png: What a wrong clock does to a study: 40% of night-looking photos are filed in daylight as stamped, 15% after correction.
 5. gallery_4_sky.png: The sky above the camera at the recorded time (red ring) and the corrected time (green dot).
 6. gallery_5_cause.png: After Break the clock adds a random error, SunCheck finds it and suggests a likely cause.

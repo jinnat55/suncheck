@@ -130,13 +130,13 @@ function renderVerdict() {
   if (r.status === "ok") { title = "The clock agrees with the sun"; big = fmtH(r.correction); }
   else if (r.status === "small") { title = spanBoth ? "About an hour off" : "About an hour off, maybe daylight saving"; big = fmtH(r.correction); }
   else if (r.status === "shifted") { title = `The clock is ${Math.abs(r.correction).toFixed(1)} hours off`; big = fmtH(r.correction); }
-  else if (mo.length) { cls = "shifted"; title = `The clock is wrong in ${mo.length} of ${Object.keys(cam.best.monthly).length} months`; big = "Jumps mid-way"; }
+  else if (mo.length) { cls = "shifted"; const all = Object.values(cam.best.monthly), judged = all.filter((x) => x.status !== "unsure").length, rest = all.length - judged; title = `The clock is wrong in ${mo.length} of ${judged} months it can judge${rest ? ` (${rest} have too little evidence)` : ""}`; big = "Jumps mid-way"; }
   else { title = "Can't tell, and that is an honest answer"; big = "?"; }
   const why = r.status === "unsure" ? (mo.length ? "Over the whole deployment the photos fit no single shift, which is what a clock that was reset or flipped looks like. Month by month, it is clear." : r.reason) :
     `Needed correction to the recorded time: <b>${fmtH(r.correction)}</b>. ${cam.dstNote ? "Detected: " + cam.dstNote + " (a guess; the confidence below is about the shift, not about this choice, and a wrong choice moves the answer by about 1 h)." : ""} ${causeNote(cam, r, spanBoth)}`;
   $("#verdict").className = "card verdict " + cls;
   $("#verdict").innerHTML = `<div><div class="big">${big}</div><h3>${title}</h3><p class="sub">${why}</p></div>
-   <div class="stats"><div class="stat"><b>${r.n}</b><span>photos used</span></div><div class="stat"><b>${r.confidence ? Math.round(r.confidence * 100) + "%" : "–"}</b><span>confidence in shift</span></div><div class="stat"><b>${r.status === "unsure" && !r.mismatch ? "–" : Math.round(r.mismatch * 100) + "%"}</b><span>photos still disagree</span></div></div>`;
+   <div class="stats"><div class="stat"><b>${r.n}</b><span>photos used</span></div><div class="stat"><b>${r.confidence && !(r.status === "unsure" && mo.length) ? Math.round(r.confidence * 100) + "%" : "–"}</b><span>confidence in one shift</span></div><div class="stat"><b id="stat-bad">–</b><span>photos still disagree</span></div></div>`;
 }
 
 function renderMonths() {
@@ -191,7 +191,9 @@ function redraw() {
   if (selected) { const i = cam.photos.indexOf(selected), x = xOf((selected.naive % day) / 3600000), y = yOf(selected.naive); c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 9, 0, 7); c.stroke(); }
   const nbad = cam.photos.filter((p) => p.bad).length;
   const aligned = nbad / cam.photos.length < 0.12;
-  $("#chart-sub").textContent = `Each dot is a photo (x: time of day on the recorded clock, y: date). Shaded = sun below the horizon after a ${fmtH(cam.view.shift)} correction. ${nbad} of ${cam.photos.length} photos disagree.`;
+  const byMonth = $("#by-month").checked && Object.values(cam.best.monthly).some((x) => x.status === "shifted");
+  const statBad = $("#stat-bad"); if (statBad) statBad.textContent = Math.round((100 * nbad) / cam.photos.length) + "%";
+  $("#chart-sub").textContent = `Each dot is a photo (x: time of day on the recorded clock, y: date). Shaded = sun below the horizon ${byMonth ? "with the detected month-by-month corrections applied" : `after a ${fmtH(cam.view.shift)} correction`}. ${nbad} of ${cam.photos.length} photos disagree.`;
   $("#shift-out").textContent = fmtH(cam.view.shift); $("#shift-out").style.color = aligned ? "var(--ok)" : "var(--text)";
   cam.geom = { L, T, pw, ph, d0, d1, xOf, yOf };
   renderImpact();

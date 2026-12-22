@@ -33,7 +33,7 @@ As of 22 Dec 2026. Evaluation numbers come from `docs/eval.json` (made by `scrip
 | Pooled error rate at 40 photos | 6 wrong of 530 answered = 1.1% (derived by hand from the two dataset rows) | `by_n_40_pooled_from_datasets` |
 | Noon photos in the benchmark | 27,889 in the 12 o'clock hour of the day, 273 in the 12 o'clock hour of the night | scripts/make_finding.py on the LILA metadata (data not in repo) |
 | Banners read by OCR | 91 readable of 400 (74 AM, 17 PM) | data/ampm_ocr.json |
-| Camera 7 | 330 photos; flagged months Jul 2011 +11.8 h, Aug 2011 +11.8 h, Dec 2011 +10.5 h; the month strip counts 3 of 13 months | computed live by the app (month audit, minimum 25 photos per month) |
+| Camera 7 | 330 photos; flagged months Jul 2011 +11.8 h, Aug 2011 +11.8 h, Dec 2011 +10.5 h; 3 of 3 judged months are off; the other 10 of 13 have too little evidence | computed live by the app (month audit, minimum 25 photos per month) |
 | camtrapR and `ct` apply a shift and do not estimate it | camtrapR `timeShiftImages` takes a time shift table; `ct_correct_datetime` takes a correction table | search.r-project.org camtrapR timeShiftImages; rdrr.io ct_correct_datetime (read 22 Dec). "I did not find a tool that estimates it" is the safe wording |
 | Prior art | Sundial (arXiv:1901.09670) reconstructs timestamps from day/night; SunCheck differs by using the sun model per camera and refusing when unsure | README "Limits" |
 
