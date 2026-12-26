@@ -169,5 +169,6 @@
   "note": "Derived by hand from the cct and wel rows above. The 'all' row came from a separate simulation draw and is not consistent with them; quote this pooled figure instead."
  },
  "clean_run_note": "clean_run is an older bucketing and is superseded by clean_run_app_buckets (110 OK, 19 about 1 h off, 9 unsure).",
- "injected_offset_hours": "uniform on -12 h to +11 h 50 min in 10-minute steps (scripts/train_eval.py line 71)"
+ "injected_offset_hours": "uniform on -12 h to +11 h 50 min in 10-minute steps (scripts/train_eval.py line 71)",
+ "by_n_note": "In by_n the 'all' rows come from a separate random draw and do not pool the cct and wel rows. Quote by_n_40_pooled_from_datasets (6 wrong of 530 answered, 1.1%)."
 }
