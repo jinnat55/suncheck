@@ -42,6 +42,7 @@ cd web && python3 -m http.server 8765
 * **3D Earth** (three.js, MIT, bundled in `web/vendor/`): the hero shows the real day/night line for the moment a photo was recorded and for the corrected time. Drag to turn it. Without WebGL the app falls back to the flat 2D globe; `prefers-reduced-motion` stops the animation. The land texture is stylised, drawn from Natural Earth outlines by `scripts/make_earth_texture.py` (no satellite imagery).
 * **What a wrong clock does to a study**: for the selected camera, the share of night-looking photos filed in daylight before and after the correction, and the hour-of-day histogram. It uses each photo's own brightness, not species labels.
 * **Sky chart**: where the sun was above the camera for the picked photo, at the recorded and the corrected time.
+* **See it refuse.** "Try only 20 photos" runs the same audit on too little evidence, and it answers "can't tell".
 * **All cameras at a glance** table and a printable one-page report (Print or save the report).
 * No evaluation numbers changed: v2 adds views and explanations, not a new model.
 
@@ -50,6 +51,8 @@ The same code exists in Python (`suncheck/`, used for training and evaluation) a
 ## Evaluation (held-out cameras)
 
 Camera 7 in the demo was chosen because it is a real broken camera; it is not part of the clean evaluation. The "Break the clock" button is a simulation: it adds a random 2 to 8 h error.
+
+The wrong-answer rate quoted below is pooled from the two per-dataset rows (6 of 530 answered trials, 1.1%). The `all` rows in `eval.json` come from a separate random draw and are not quoted.
 
 Cameras, not photos, are split into train (178) and test (177) so the model never sees a test camera. Errors are injected into test cameras, uniform from -12 h to +11 h 50 min in 10-minute steps; numbers come from `docs/eval.json` (`scripts/train_eval.py` made them; it needs the LILA data, which is not in this repo, so the numbers can be read but not re-run from here).
 
@@ -85,6 +88,7 @@ SunCheck also flags Caltech camera 7: its clock is about 12 h off in Jul and Aug
 
 * [Caltech Camera Traps](https://lila.science/datasets/caltechcameratraps) (CDLA-Permissive 1.0). Beery, Van Horn, Perona. *Recognition in Terra Incognita*, ECCV 2018.
 * [Wellington Camera Traps](https://lila.science/datasets/wellingtoncameratraps/) (CDLA-Permissive 1.0). Anton, Hartley, Geldenhuis, Wittmer. 2018. *Monitoring the mammalian fauna of urban areas using remote cameras and citizen science.* Journal of Urban Ecology 4(1). Both hosted by LILA BC.
+* Fonts: Inter and Space Grotesk (SIL Open Font License, `web/vendor/fonts/`), served from the site itself.
 * Land outlines: Natural Earth (public domain). 3D: [three.js](https://threejs.org) (MIT, `web/vendor/THREE_LICENSE.txt`).
 * Demo thumbnails are small crops of dataset photos, (c) their contributors, shown under the dataset licenses.
 * **AI tools used:** Claude (Anthropic) assisted with research, code and writing; all numbers above come from the scripts in this repo.
