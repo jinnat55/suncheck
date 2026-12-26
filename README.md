@@ -10,7 +10,7 @@ Built for GenHacks 2026 · Track: Healthcare & Environmental (it fits the Enviro
 
 ![What a wrong clock does to a study, and the sky above the camera](docs/v2_impact.png)
 
-![Verdict for a camera whose clock was broken by 2.7 h](docs/gallery_3_break.png)
+![Simulation: a clock broken by 5.5 h on purpose, and the correction SunCheck finds](docs/gallery_3_break.png)
 
 ## Try it
 
