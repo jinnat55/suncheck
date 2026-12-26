@@ -101,7 +101,7 @@ function renderCamList() {
 }
 
 function select(cam) {
-  cur = cam; selected = null;
+  cur = cam; selected = null; $("#few-out").hidden = true;
   document.querySelectorAll(".cam").forEach((b, i) => b.setAttribute("aria-pressed", cams[i] === cam));
   const r = cam.best.r;
   cam.view = { shift: r.correction ?? 0 };
@@ -213,7 +213,7 @@ function renderImpact() {
   if (!r.night) { $("#impact-nums").innerHTML = `<p class="sub">No photo in this camera looks like night, so there is nothing to compare.</p>`; $("#impact-chart").getContext("2d").clearRect(0, 0, 9999, 9999); $("#impact-note").textContent = ""; return; }
   $("#impact-nums").innerHTML = `<p class="sub">Photos that look like night but are filed in daylight (${r.night} night-looking photos)</p><div><span class="big2 ${r.shareStamped > 0.2 ? "bad" : "good"}">${pct(r.shareStamped)}</span><span class="arrow">→</span><span class="big2 ${r.shareFixed < 0.2 ? "good" : "bad"}">${pct(r.shareFixed)}</span></div><p class="sub">as stamped, then after the correction shown on the slider</p>`;
   drawImpact($("#impact-chart"), r, cam.site.lat, cam.site.lon);
-  $("#impact-note").textContent = r.shareStamped > 0.2 ? "An analysis of when animals are active would count these night photos as daytime activity. This uses each photo's own brightness, not species labels." : "The stamped clock already agrees with the pictures, so an activity analysis would not be bent by it. This uses each photo's own brightness, not species labels.";
+  $("#impact-note").textContent = r.shareStamped > 0.2 ? "An analysis of when animals are active would count these night photos as daytime activity. This uses each photo's own brightness, not species labels. What is left after correction is photos where the picture and the corrected sun still disagree, for example dusk, dawn or an image the model misreads." : "The stamped clock already agrees with the pictures, so an activity analysis would not be bent by it. This uses each photo's own brightness, not species labels.";
 }
 function renderOverview() {
   const rows = cams.map((c, i) => {
@@ -272,7 +272,14 @@ $("#btn-break").addEventListener("click", () => {
   cur.photos.forEach((p) => (p.naive += err * 3600000)); cur.injected = (cur.injected || 0) + err;
   cur.title = cur.title.replace(/ \(clock broken by .*\)$/, "") + ` (clock broken by ${fmtH(circ(cur.injected))})`;
   analyse(cur); renderCamList(); select(cur); renderOverview();
-  const r = cur.best.r; $("#verdict h3").insertAdjacentHTML("afterend", `<p class="sub">You added <b>${fmtH(err)}</b>${Math.abs(cur.injected - err) > 0.01 ? `, so the clock is now off by <b>${fmtH(circ(cur.injected))}</b> in total` : ""}. SunCheck ${r.status === "unsure" ? "says it can't tell." : `finds a correction of <b>${fmtH(r.correction)}</b>, which misses the true error by ${Math.abs(circ(r.correction + cur.injected)).toFixed(1)} h.`}</p>`);
+  const r = cur.best.r; $("#verdict h3").insertAdjacentHTML("afterend", `<p class="sub">Simulation: you added <b>${fmtH(err)}</b>${Math.abs(cur.injected - err) > 0.01 ? `, so the clock is now off by <b>${fmtH(circ(cur.injected))}</b> in total` : ""}. SunCheck ${r.status === "unsure" ? "says it can't tell." : `finds a correction of <b>${fmtH(r.correction)}</b>, which misses the true error by ${Math.abs(circ(r.correction + cur.injected)).toFixed(1)} h.`}</p>`);
+});
+$("#btn-few").addEventListener("click", () => {
+  // run the same audit on 20 evenly spaced photos of this camera: below the 25-photo minimum, so it must refuse
+  const k = Math.min(20, cur.photos.length), pick = Array.from({ length: k }, (_, i) => cur.photos[Math.floor((i * cur.photos.length) / k)]);
+  const r = est.audit(pick.map((p) => clockToDays(p.naive, cur.best.clock)), pick.map((p) => p.q), cur.site.lat, cur.site.lon);
+  $("#few-out").innerHTML = r.status === "unsure" ? `<b>With only ${k} of these photos: can't tell.</b> ${r.reason}. SunCheck refuses instead of guessing.` : `With ${k} photos: ${fmtH(r.correction)}.`;
+  $("#few-out").hidden = false;
 });
 $("#chart").addEventListener("click", (ev) => {
   const g = cur.geom, r = $("#chart").getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 1e9;

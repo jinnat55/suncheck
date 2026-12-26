@@ -37,7 +37,7 @@ export async function initHero() {
   $("#m-rec").addEventListener("click", () => set("rec", true)); $("#m-fix").addEventListener("click", () => set("fix", true));
   if (!webglOk()) { $("#no-webgl-note").hidden = false; document.body.classList.add("no-webgl"); return; }
   try {
-    const shift = () => (innerWidth > 1000 ? 0.2 : 0);
+    const shift = () => (innerWidth > 1000 ? 0.07 : 0);
     earth = await createEarth($("#earth-host"), { still: new URLSearchParams(location.search).has("still"), shift: shift(), label: "3D Earth. The yellow pin marks the camera. The line between day and night moves when you switch between the recorded and the corrected clock." });
     earth.setPin(LAT, LON); earth.setSun(rec); earth.view.lat = 18; earth.view.lon = LON - 40; earth.view.dist = 4.6; earth.resize();
     earth.focus(LAT - 8, LON + 18, 3.9, reduced ? 1 : 2200);
